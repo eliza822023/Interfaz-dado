@@ -1,0 +1,196 @@
+#include <iostream>
+#include <string>
+#include <vector>
+#include <utility>      
+#include <GL/glut.h>
+#include <cmath>
+#include <cstdlib>      
+#include <ctime>        
+
+#define PI 3.14159265358979323
+
+using std:: vector;
+using std:: pair;
+
+int tiradaA = 0; // Dado 1
+int tiradaB = 0; // Dado 2
+vector<pair<int, int>> registro; 
+int totalLanzamientos=0;
+int contadorSumas=0;
+
+void renderizarTexto(float x, float y, void *font, const std::string &texto) {
+	glColor3f(1.0f, 1.0f, 1.0f); 
+	glRasterPos2f(x, y);
+	for (char c : texto) {
+		glutBitmapCharacter(font, c);
+	}
+}
+
+void dibujarCirculo(float cx, float cy, float r, int segmentos = 20) {
+	glBegin(GL_TRIANGLE_FAN);
+		glVertex2f(cx, cy);
+		for (int i = 0; i <= segmentos; i++) {
+			float theta = 2.0f * PI * float(i) / float(segmentos);
+			float x = r * cosf(theta);
+			float y = r * sinf(theta);
+			glVertex2f(x + cx, y + cy);
+		}
+	glEnd();
+}
+
+void dibujarCuadrado(float centroX, float centroY, float dimension) {
+	glColor3f(1.0f, 1.0f, 1.0f); 
+	glBegin(GL_QUADS);
+		glVertex2f(centroX-dimension/2, centroY-dimension/2);
+		glVertex2f(centroX+dimension/2, centroY-dimension/2);
+		glVertex2f(centroX+dimension/2, centroY+dimension/2);
+		glVertex2f(centroX-dimension/2, centroY+dimension/2);
+	glEnd();
+}
+
+void dibujarDado(int n, float centroX, float centroY) {
+	float radio = 0.02f; //puntos
+	float espacio= 0.06f; //distancias 
+	
+	dibujarCuadrado(centroX, centroY, 0.2f);
+	glColor3f(0.0f, 0.0f, 0.0f);
+	switch (n) {
+	case 1:
+		//centro
+		dibujarCirculo(centroX, centroY, radio);
+		break;
+	case 2:
+		//esquina inferior izq
+		dibujarCirculo(centroX-espacio, centroY-espacio, radio);
+		//esquina superior derecha
+		dibujarCirculo(centroX+espacio, centroY+espacio, radio);
+		break;
+	case 3:
+		//esquina inferior izq...
+		dibujarCirculo(centroX-espacio, centroY-espacio, radio);
+		//centro
+		dibujarCirculo(centroX, centroY, radio);
+		//esquina superior der.
+		dibujarCirculo(centroX+espacio, centroY+espacio, radio);
+		break;
+	case 4:
+		//esquina superior izq.
+		dibujarCirculo(centroX-espacio,centroY+espacio, radio);
+		//esquina superior derecha
+		dibujarCirculo(centroX+espacio, centroY+espacio, radio);
+		//esquina inferior izq.
+		dibujarCirculo(centroX-espacio, centroY-espacio, radio);
+		//esquina inferior der
+		dibujarCirculo(centroX+espacio, centroY-espacio, radio);
+		break;
+	case 5:
+		//esquina superior izq.
+		dibujarCirculo(centroX-espacio,centroY+espacio, radio);
+		//esquina superior derecha
+		dibujarCirculo(centroX+espacio, centroY+espacio, radio);
+		//centro
+		dibujarCirculo(centroX, centroY, radio);
+		//esquina inferior izq.
+		dibujarCirculo(centroX-espacio, centroY-espacio, radio);
+		//esquina inferior der
+		dibujarCirculo(centroX+espacio, centroY-espacio, radio);
+		break;
+	case 6:
+		//esquina superior izq.
+		dibujarCirculo(centroX-espacio,centroY+espacio, radio);
+		//esquina superior derecha
+		dibujarCirculo(centroX+espacio, centroY+espacio, radio);
+		//en medio a la izq.
+		dibujarCirculo(centroX-espacio, centroY, radio);
+		//en medio a la der.
+		dibujarCirculo(centroX+espacio, centroY, radio);
+		//esquina inferior izq.
+		dibujarCirculo(centroX-espacio, centroY-espacio, radio);
+		//esquina inferior der
+		dibujarCirculo(centroX+espacio, centroY-espacio, radio);
+		break;
+	}
+}
+
+int aleatorio(int min, int max){
+	return (rand() % (max - min + 1)) + min;
+}
+	
+void lanzarDado() {
+	tiradaA = aleatorio(1, 6);
+	tiradaB = aleatorio(1, 6);
+	registro.push_back({tiradaA, tiradaB});
+	totalLanzamientos++;
+	if (tiradaA + tiradaB == 6) {
+		contadorSumas++; 
+	}
+	std::cout << "Lanzamiento: (" << tiradaA << ", " << tiradaB << ")" << std::endl;
+	glutPostRedisplay();
+}
+
+void display() {
+	glClear(GL_COLOR_BUFFER_BIT);
+	
+	// Dibuja los dos dados
+	dibujarDado(tiradaA, 0.20f, 0.65f); //dado1
+	dibujarDado(tiradaB, 0.70f, 0.65f); //dado2
+	
+	// Mostrar resultado debajo
+	std::string NumTiro;
+	
+	if (tiradaA==0 && tiradaB==0) {
+		renderizarTexto(0.22f, 0.85f, GLUT_BITMAP_HELVETICA_18,"Da clic izq. para lanzar los dados:");
+	} else {
+		NumTiro = "Cayo " + std::to_string(tiradaA) + " y un " + std::to_string(tiradaB);
+		renderizarTexto(0.41f, 0.80f, GLUT_BITMAP_HELVETICA_18, NumTiro);
+	}
+	
+	std::string List;
+	for (size_t i = 0; i < registro.size(); i++) {
+		int DADOA = registro[i].first;
+		int DADOB = registro[i].second;
+		List =List + "(" + std::to_string(DADOA) + "," + std::to_string(DADOB) + ") \n";
+	}
+	float probExperimental = 0.0f;
+	if (totalLanzamientos > 0) {
+		probExperimental = (float)contadorSumas/ totalLanzamientos;
+	}
+	
+	std::string txtTotal = "Total de Lanzamientos: " + std::to_string(totalLanzamientos);
+	std::string txtSumas = "Números de eventos donde la cara de los dados sumo 2: " + std::to_string(contadorSumas);
+	std::string txtProb = "Probabilidad Experimental: " + std::to_string(probExperimental * 100.0f) + " %";
+	std::string txtTeorica = "Probabilidad teórica Teorica: 13.89%";
+	renderizarTexto(0.1f, 0.35f, GLUT_BITMAP_HELVETICA_18, txtTotal);
+	renderizarTexto(0.1f, 0.30f, GLUT_BITMAP_HELVETICA_18, txtSumas);
+	renderizarTexto(0.1f, 0.25f, GLUT_BITMAP_HELVETICA_18, txtProb);
+	renderizarTexto(0.1f, 0.20f, GLUT_BITMAP_HELVETICA_18, txtTeorica);
+	
+	glFlush();
+}
+
+void mouse(int button, int state, int x, int y) {
+	if (button == GLUT_LEFT_BUTTON && state == GLUT_DOWN) {
+		lanzarDado();
+	}
+}
+void init() {
+	srand(time(NULL));
+	glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+	glMatrixMode(GL_PROJECTION);
+	glLoadIdentity();
+	gluOrtho2D(0.0, 1.0, 0.0, 1.0);
+	glMatrixMode(GL_MODELVIEW);
+}
+
+int main(int argc, char** argv) {
+	glutInit(&argc, argv);
+	glutInitDisplayMode(GLUT_SINGLE | GLUT_RGB);
+	glutInitWindowSize(600, 500);
+	glutInitWindowPosition(100, 100);
+	glutCreateWindow("Juego de dados");
+	init();
+	glutDisplayFunc(display);
+	glutMouseFunc(mouse);
+	glutMainLoop();
+	return 0;
+}
